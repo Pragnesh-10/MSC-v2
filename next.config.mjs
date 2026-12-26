@@ -54,6 +54,12 @@ const nextConfig = {
       ...(config.infrastructureLogging || {}),
       level: 'error',
     };
+    // unzipper@0.12.5 optionally requires @aws-sdk/client-s3 inside its unused s3_v3 helper.
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      '@aws-sdk/client-s3': false,
+    };
     return config;
   },
   async headers() {
