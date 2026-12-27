@@ -195,6 +195,7 @@ export default function EventDetailClient({
             body: JSON.stringify({ event_id: event.id, lead_email: leadEmail, coupon_code: appliedCoupon }),
           });
           const validationData = await validationResponse.json();
+          if (cancelled) return;
           if (!validationResponse.ok || !validationData.success) {
             setAppliedCoupon('');
             setPromotionQuote(data.early_bird || null);
@@ -221,6 +222,7 @@ export default function EventDetailClient({
     const normalizedCode = codeToApply.trim().toUpperCase();
     if (!normalizedCode) {
       setAppliedCoupon('');
+      setPromotionQuote(earlyBirdQuote);
       setPromotionMessage('Enter a coupon code first.');
       return;
     }
@@ -237,6 +239,7 @@ export default function EventDetailClient({
       setErrorMsg(null);
     } catch (error: any) {
       setAppliedCoupon('');
+      setPromotionQuote(earlyBirdQuote);
       setPromotionMessage(error.message || 'Coupon code could not be applied.');
     }
   };
