@@ -62,7 +62,34 @@ const nextConfig = {
     };
     return config;
   },
+  async rewrites() {
+    return [
+      {
+        source: '/custom-events/synora',
+        destination: '/custom-events/synora/index.html',
+      },
+      {
+        source: '/custom-events/synora-pitstop-01',
+        destination: '/custom-events/synora-pitstop-01/index.html',
+      },
+    ];
+  },
   async headers() {
+    if (process.env.NODE_ENV !== 'production') {
+      // Dev chunk filenames (e.g. not-found.js) are unhashed; never mark them immutable.
+      return [
+        {
+          source: '/_next/static/:path*',
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'no-store, must-revalidate',
+            },
+          ],
+        },
+      ];
+    }
+
     return [
       {
         source: '/:all*(svg|jpg|jpeg|png|webp|avif|ico|woff2)',

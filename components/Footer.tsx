@@ -232,6 +232,14 @@ export default function Footer() {
             &copy; 2026 Microsoft Student Community &middot; SRM University-AP
           </div>
           <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <Link href="/terms" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '11px' }}>
+              Terms of use
+            </Link>
+            <span style={{ color: 'var(--border-strong)' }}>|</span>
+            <Link href="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '11px' }}>
+              Privacy
+            </Link>
+            <span style={{ color: 'var(--border-strong)' }}>|</span>
             <Link href="/about" style={{ color: 'var(--text-muted)', textDecoration: 'none', fontSize: '11px' }}>
               About
             </Link>

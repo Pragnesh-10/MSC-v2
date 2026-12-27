@@ -1178,7 +1178,15 @@ export default function EventDetailClient({
                       style={{ marginTop: '2px', accentColor: 'var(--brand)' }}
                     />
                     <span>
-                      I understand and agree that all successful payments are final and non-refundable. MSC will not accept refund requests after payment.
+                      I understand and agree that all successful payments are final and non-refundable. MSC will not accept refund requests after payment. See our{' '}
+                      <Link href="/terms#refund-policy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand)', fontWeight: 500 }}>
+                        Terms of Use
+                      </Link>{' '}
+                      and{' '}
+                      <Link href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--brand)', fontWeight: 500 }}>
+                        Privacy Policy
+                      </Link>
+                      .
                     </span>
                   </label>
                 )}

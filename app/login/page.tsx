@@ -281,11 +281,11 @@ export default function LoginPage() {
           justifyContent: 'center',
         }}
       >
-        <Link href="/about" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
+        <Link href="/terms" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
           Terms of use
         </Link>
         <span>|</span>
-        <Link href="/about" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
+        <Link href="/privacy" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>
           Privacy
         </Link>
         <span>|</span>

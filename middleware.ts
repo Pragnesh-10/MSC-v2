@@ -51,35 +51,8 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // 2. Setup response and attach transport security headers
+  // 2. Setup CSP nonce and forward request headers to App Router rendering
   const nonce = crypto.randomUUID().replace(/-/g, '');
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-nonce', nonce);
-  let response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
-
-  // Security Headers
-  response.headers.set('X-Content-Type-Options', 'nosniff');
-  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
-  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set(
-    'Permissions-Policy',
-    'camera=(self), microphone=(), geolocation=(), payment=(self), usb=()'
-  );
-  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
-  response.headers.set('Cross-Origin-Resource-Policy', 'same-site');
-
-  if (request.nextUrl.protocol === 'https:') {
-    response.headers.set(
-      'Strict-Transport-Security',
-      'max-age=63072000; includeSubDomains; preload'
-    );
-  }
-
-  // Content-Security-Policy
   const devScriptPolicy = isDevelopment ? " 'unsafe-eval'" : '';
   const cspHeader = `
     default-src 'self';
@@ -97,13 +70,14 @@ export async function middleware(request: NextRequest) {
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  response.headers.set('Content-Security-Policy', cspHeader);
-
-  if (origin && isAllowed) {
-    response.headers.set('Access-Control-Allow-Origin', origin);
-    response.headers.set('Access-Control-Allow-Credentials', 'true');
-    response.headers.set('Vary', 'Origin');
-  }
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', cspHeader);
+  let response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 
   // 3. Supabase session refresh only if auth cookies exist and Supabase URL is configured
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -145,6 +119,32 @@ export async function middleware(request: NextRequest) {
     } catch {
       // Gracefully ignore fetch/auth errors so public pages load immediately
     }
+  }
+
+  // 4. Attach security, CSP, and CORS headers after any cookie-refresh response replacement
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  response.headers.set(
+    'Permissions-Policy',
+    'camera=(self), microphone=(), geolocation=(), payment=(self), usb=()'
+  );
+  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-site');
+
+  if (request.nextUrl.protocol === 'https:') {
+    response.headers.set(
+      'Strict-Transport-Security',
+      'max-age=63072000; includeSubDomains; preload'
+    );
+  }
+
+  response.headers.set('Content-Security-Policy', cspHeader);
+
+  if (origin && isAllowed) {
+    response.headers.set('Access-Control-Allow-Origin', origin);
+    response.headers.set('Access-Control-Allow-Credentials', 'true');
+    response.headers.set('Vary', 'Origin');
   }
 
   return response;

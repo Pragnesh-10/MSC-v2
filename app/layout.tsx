@@ -5,6 +5,9 @@ import Footer from '@/components/Footer';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://mscsrmap.xyz';
 
+// Render pages per request so middleware's per-request CSP nonce is attached to every script tag.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
   title: {

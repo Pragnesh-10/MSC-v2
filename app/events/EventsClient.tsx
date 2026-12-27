@@ -302,8 +302,8 @@ export default function EventsClient({ events }: { events: EventItem[] }) {
                     View event details <ArrowRight size={14} />
                   </Link>
                   {featuredEvent.slug === 'synora-26' && (
-                    <Link
-                      href="/custom-events/synora"
+                    <a
+                      href="/custom-events/synora/index.html"
                       className="fluent-btn fluent-btn-secondary"
                       style={{
                         padding: '8px 16px',
@@ -315,7 +315,7 @@ export default function EventsClient({ events }: { events: EventItem[] }) {
                       }}
                     >
                       View microsite <ExternalLink size={13} />
-                    </Link>
+                    </a>
                   )}
                 </div>
               </div>
