@@ -16,6 +16,7 @@ type PromotionInput = {
   max_per_email?: unknown;
   min_order_amount?: unknown;
   active?: unknown;
+  public_visible?: unknown;
 };
 
 function normalizePromotion(body: PromotionInput) {
@@ -53,6 +54,7 @@ function normalizePromotion(body: PromotionInput) {
     max_per_email: maxPerEmail,
     min_order_amount: minOrderAmount,
     active: body.active !== false,
+    public_visible: promotionType === 'coupon' && body.public_visible === true,
     updated_at: new Date().toISOString(),
   };
 }
@@ -113,6 +115,26 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     return noStoreJson({ success: true, promotion: data });
   } catch (error: any) {
     return noStoreJson({ error: error.message || 'Unable to update promotion.' }, 400);
+  }
+}
+
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await authorize();
+  if ('response' in auth) return auth.response;
+  const { id } = await params;
+  if (!isValidUUID(id)) return noStoreJson({ error: 'Invalid event identifier.' }, 400);
+  try {
+    const body = await req.json();
+    if (!isValidUUID(body.promotion_id) || typeof body.public_visible !== 'boolean') {
+      return noStoreJson({ error: 'Invalid promotion visibility request.' }, 400);
+    }
+    const { data, error } = await getAdminClient().from('event_promotions')
+      .update({ public_visible: body.public_visible, updated_at: new Date().toISOString() })
+      .eq('id', body.promotion_id).eq('event_id', id).eq('promotion_type', 'coupon').select().single();
+    if (error) throw error;
+    return noStoreJson({ success: true, promotion: data });
+  } catch {
+    return noStoreJson({ error: 'Unable to update coupon visibility.' }, 400);
   }
 }
 

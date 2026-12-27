@@ -165,18 +165,41 @@ export default function EventDetailClient({
   const [certDownloading, setCertDownloading] = useState(false);
   const certContainerRef = useRef<HTMLDivElement>(null);
 
+  const [availablePromotions, setAvailablePromotions] = useState<any[]>([]);
+  const [earlyBirdQuote, setEarlyBirdQuote] = useState<any | null>(null);
+  const [promotionsLoading, setPromotionsLoading] = useState(false);
+
   useEffect(() => {
     if (event.form_requirements?.event_pricing !== 'paid') return;
-    fetch('/api/events/promotions/validate', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event_id: event.id, lead_email: leadEmail, coupon_code: '' }),
-    }).then((response) => response.json()).then((data) => {
-      if (data.success) setPromotionQuote(data);
-    }).catch(() => undefined);
-  }, [event.id, event.form_requirements?.event_pricing]);
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      setPromotionsLoading(true);
+      try {
+        const response = await fetch('/api/events/promotions/available', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ event_id: event.id, lead_email: leadEmail }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || cancelled) return;
+        setAvailablePromotions(Array.isArray(data.promotions) ? data.promotions : []);
+        setEarlyBirdQuote(data.early_bird || null);
+        if (!appliedCoupon) setPromotionQuote(data.early_bird || null);
+      } catch {
+        // Promotion discovery is optional. Manual coupon validation remains available.
+      } finally {
+        if (!cancelled) setPromotionsLoading(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [event.id, event.form_requirements?.event_pricing, leadEmail, appliedCoupon]);
 
-  const applyPromotionCode = async () => {
-    const normalizedCode = couponCode.trim().toUpperCase();
+  const applyPromotionCode = async (codeToApply = couponCode) => {
+    const normalizedCode = codeToApply.trim().toUpperCase();
     if (!normalizedCode) {
       setAppliedCoupon('');
       setPromotionMessage('Enter a coupon code first.');
@@ -1137,6 +1160,39 @@ export default function EventDetailClient({
                       <span>Payable</span>
                       <span>₹{promotionQuote?.final_amount ?? event.form_requirements?.registration_fee ?? 0}</span>
                     </div>
+                    {availablePromotions.length > 0 && (
+                      <div style={{ display: 'grid', gap: '8px' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <strong style={{ fontSize: '12px' }}>Available offers</strong>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                            {promotionsLoading ? 'Refreshing…' : 'Eligible for this registration'}
+                          </span>
+                        </div>
+                        {availablePromotions.map((offer) => (
+                          <div key={offer.code} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--bg-soft)' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <strong style={{ fontSize: '13px', letterSpacing: '0.03em' }}>{offer.code}</strong>
+                              <p style={{ margin: '3px 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>
+                                {offer.discount_type === 'percentage' ? `${offer.discount_value}% off` : `₹${offer.discount_value} off`}
+                                {offer.min_order_amount > 0 ? ` · Minimum ₹${offer.min_order_amount}` : ''}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              className="fluent-btn fluent-btn-secondary"
+                              style={{ whiteSpace: 'nowrap', padding: '7px 10px', fontSize: '12px' }}
+                              disabled={submitting || appliedCoupon === offer.code}
+                              onClick={() => {
+                                setCouponCode(offer.code);
+                                applyPromotionCode(offer.code);
+                              }}
+                            >
+                              {appliedCoupon === offer.code ? 'Applied' : 'Apply offer'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <div style={{ display: 'flex', gap: '8px' }}>
                       <input
                         type="text"
@@ -1145,12 +1201,7 @@ export default function EventDetailClient({
                           setCouponCode(e.target.value.toUpperCase());
                           setAppliedCoupon('');
                           setPromotionMessage(null);
-                          fetch('/api/events/promotions/validate', {
-                            method: 'POST', headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ event_id: event.id, lead_email: leadEmail, coupon_code: '' }),
-                          }).then((response) => response.json()).then((data) => {
-                            if (data.success) setPromotionQuote(data);
-                          }).catch(() => undefined);
+                          setPromotionQuote(earlyBirdQuote);
                         }}
                         placeholder="Coupon code"
                         aria-label="Coupon code"
@@ -1162,6 +1213,9 @@ export default function EventDetailClient({
                       </button>
                     </div>
                     {promotionMessage && <p role="status" style={{ margin: 0, fontSize: '12px', color: appliedCoupon ? '#15803d' : 'var(--text-muted)' }}>{promotionMessage}</p>}
+                    <p style={{ margin: 0, fontSize: '11px', color: 'var(--text-muted)' }}>
+                      Have a private promo code? Enter it above and apply it. Private codes are not listed here.
+                    </p>
                     {promotionQuote?.promotion?.type === 'early_bird' && !appliedCoupon && (
                       <p style={{ margin: 0, fontSize: '12px', color: '#15803d' }}>Early-bird pricing is active. Enter a coupon to replace this offer.</p>
                     )}
