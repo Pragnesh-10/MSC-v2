@@ -15,6 +15,7 @@ type Promotion = {
   max_per_email: number;
   min_order_amount: number;
   active: boolean;
+  public_visible: boolean;
 };
 
 export default function PromotionsClient({ eventId }: { eventId: string }) {
@@ -28,6 +29,7 @@ export default function PromotionsClient({ eventId }: { eventId: string }) {
   const [maxRedemptions, setMaxRedemptions] = useState('');
   const [maxPerEmail, setMaxPerEmail] = useState('1');
   const [minimumAmount, setMinimumAmount] = useState('0');
+  const [publicVisible, setPublicVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -59,15 +61,37 @@ export default function PromotionsClient({ eventId }: { eventId: string }) {
           max_per_email: Number(maxPerEmail),
           min_order_amount: Number(minimumAmount),
           active: true,
+          public_visible: promotionType === 'coupon' && publicVisible,
         }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to create promotion.');
       setMessage('Promotion created.');
       setCode('');
+      setPublicVisible(false);
       await load();
     } catch (error: any) {
       setMessage(error.message || 'Unable to create promotion.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const togglePublicVisibility = async (promotion: Promotion) => {
+    setBusy(true);
+    setMessage('');
+    try {
+      const response = await fetch(`/api/admin/events/${eventId}/promotions`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ promotion_id: promotion.id, public_visible: !promotion.public_visible }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Unable to update coupon visibility.');
+      setMessage(data.promotion.public_visible ? 'Coupon is now visible on registration.' : 'Coupon is now private.');
+      await load();
+    } catch (error: any) {
+      setMessage(error.message || 'Unable to update coupon visibility.');
     } finally {
       setBusy(false);
     }
@@ -134,6 +158,12 @@ export default function PromotionsClient({ eventId }: { eventId: string }) {
             <input className="fluent-input" type="number" min="0" step="1" value={minimumAmount} onChange={(e) => setMinimumAmount(e.target.value)} required />
           </label>
         </div>
+          {promotionType === 'coupon' && (
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <input type="checkbox" checked={publicVisible} onChange={(e) => setPublicVisible(e.target.checked)} />
+              Show this coupon on the public registration page
+            </label>
+          )}
         <button className="fluent-btn fluent-btn-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Create promotion'}</button>
         {message && <p role="status" style={{ margin: 0, fontSize: 13 }}>{message}</p>}
       </form>
@@ -148,9 +178,21 @@ export default function PromotionsClient({ eventId }: { eventId: string }) {
               <p style={{ margin: '5px 0', color: 'var(--text-muted)', fontSize: 13 }}>
                 {promotion.discount_type === 'percentage' ? `${promotion.discount_value}% off` : `₹${promotion.discount_value} off`} · {promotion.max_redemptions ? `${promotion.max_redemptions} total uses` : 'No total use limit'} · {promotion.active ? 'Active' : 'Disabled'}
               </p>
+                {promotion.promotion_type === 'coupon' && (
+                  <span style={{ display: 'inline-block', marginTop: 5, fontSize: 11, color: promotion.public_visible ? '#15803d' : 'var(--text-muted)' }}>
+                    {promotion.public_visible ? 'Publicly listed' : 'Private · manual code only'}
+                  </span>
+                )}
               <small style={{ color: 'var(--text-muted)' }}>{new Date(promotion.starts_at).toLocaleString()} {promotion.ends_at ? `to ${new Date(promotion.ends_at).toLocaleString()}` : '· No end date'}</small>
             </div>
-            {promotion.active && <button type="button" className="fluent-btn fluent-btn-secondary" disabled={busy} onClick={() => disablePromotion(promotion.id)}>Disable</button>}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              {promotion.promotion_type === 'coupon' && promotion.active && (
+                <button type="button" className="fluent-btn fluent-btn-secondary" disabled={busy} onClick={() => togglePublicVisibility(promotion)}>
+                  {promotion.public_visible ? 'Make private' : 'Make public'}
+                </button>
+              )}
+              {promotion.active && <button type="button" className="fluent-btn fluent-btn-secondary" disabled={busy} onClick={() => disablePromotion(promotion.id)}>Disable</button>}
+            </div>
           </article>
         ))}
       </section>
