@@ -249,7 +249,7 @@ export const FALLBACK_TEAM: TeamMemberItem[] = [
     role: 'PR & Sponsorships Lead',
     tier: 'board',
     category: 'Media',
-    email: 'pr.lead@srmap.edu.in',
+    email: 'tanishraj_s@srmap.edu.in',
     linkedin_url: 'https://linkedin.com',
     twitter_url: 'https://twitter.com',
     image_url: '',
