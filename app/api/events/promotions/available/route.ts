@@ -59,7 +59,7 @@ export async function POST(req: Request) {
       .eq('active', true)
       .eq('public_visible', true)
       .order('created_at', { ascending: false })
-      .limit(50);
+      .limit(20);
     if (couponsError) throw couponsError;
 
     const checkedCoupons = await Promise.all((publicCoupons || []).map(async (coupon) => {
