@@ -185,7 +185,26 @@ export default function EventDetailClient({
         if (!response.ok || !data.success || cancelled) return;
         setAvailablePromotions(Array.isArray(data.promotions) ? data.promotions : []);
         setEarlyBirdQuote(data.early_bird || null);
-        if (!appliedCoupon) setPromotionQuote(data.early_bird || null);
+        if (appliedCoupon) {
+          // Re-check an applied coupon whenever the lead email changes. The
+          // checkout endpoint will independently reserve and revalidate it.
+          const validationResponse = await fetch('/api/events/promotions/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store',
+            body: JSON.stringify({ event_id: event.id, lead_email: leadEmail, coupon_code: appliedCoupon }),
+          });
+          const validationData = await validationResponse.json();
+          if (!validationResponse.ok || !validationData.success) {
+            setAppliedCoupon('');
+            setPromotionQuote(data.early_bird || null);
+            setPromotionMessage(validationData.error || 'This coupon is no longer available for this email.');
+          } else {
+            setPromotionQuote(validationData);
+          }
+        } else {
+          setPromotionQuote(data.early_bird || null);
+        }
       } catch {
         // Promotion discovery is optional. Manual coupon validation remains available.
       } finally {
