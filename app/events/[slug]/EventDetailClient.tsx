@@ -1230,7 +1230,12 @@ export default function EventDetailClient({
                         className="fluent-input"
                         style={{ textTransform: 'uppercase' }}
                       />
-                      <button type="button" onClick={applyPromotionCode} className="fluent-btn fluent-btn-secondary" style={{ whiteSpace: 'nowrap' }}>
+                      <button
+  type="button"
+  onClick={() => applyPromotionCode()}
+  className="fluent-btn fluent-btn-secondary"
+  style={{ whiteSpace: 'nowrap' }}
+>
                         Apply
                       </button>
                     </div>
