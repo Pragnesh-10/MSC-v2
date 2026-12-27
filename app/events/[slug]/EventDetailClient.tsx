@@ -592,7 +592,7 @@ export default function EventDetailClient({
               >
                 <Lock size={16} style={{ flexShrink: 0 }} />
                 <span>
-                  <strong>Admissions Closed:</strong> Public registrations for this event are closed {isCompleted ? 'as this event has officially concluded' : 'at this time'}. Registered delegates can still view confirmed passes and claim participation certificates using the portal tabs below.
+                  <strong>Registrations Closed:</strong> Public registrations for this event are closed {isCompleted ? 'as this event has officially concluded' : 'at this time'}. Registered delegates can still view confirmed passes and claim participation certificates using the portal tabs below.
                 </span>
               </div>
             )}
@@ -798,7 +798,7 @@ export default function EventDetailClient({
                     </div>
 
                     <h3 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-strong)', marginBottom: '8px' }}>
-                      {isCompleted ? 'Registrations Are Closed' : 'Admissions Currently Closed'}
+                      {isCompleted ? 'Registrations Are Closed' : 'Registrations Currently Closed'}
                     </h3>
                     <p style={{ fontSize: '14px', color: 'var(--text-muted)', lineHeight: 1.6, maxWidth: '480px', margin: '0 auto 24px auto' }}>
                       {isCompleted
