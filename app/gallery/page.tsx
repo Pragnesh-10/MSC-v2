@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { FALLBACK_GALLERY } from '@/lib/data/mock-fallback';
+import { FALLBACK_GALLERY, type GalleryItem } from '@/lib/data/mock-fallback';
 import { createClient } from '@/lib/supabase/client';
 import { Search, X, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 
@@ -9,7 +9,15 @@ export default function GalleryPage() {
   const [items, setItems] = useState(FALLBACK_GALLERY);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
+  const [selectedPhotoKey, setSelectedPhotoKey] = useState<string | null>(null);
+
+  const getPhotoKey = (photo: { id: string; image_url: string }) =>
+    `${photo.id}::${photo.image_url}`;
+
+  const normalizeCategory = (category: string) => {
+    const normalized = category.trim().toLowerCase();
+    return normalized.endsWith('s') ? normalized.slice(0, -1) : normalized;
+  };
 
   useEffect(() => {
     const fetchGallery = async () => {
@@ -21,7 +29,20 @@ export default function GalleryPage() {
           .order('created_at', { ascending: false });
 
         if (!error && data && data.length > 0) {
-          setItems(data as any);
+          // Keep database records as the primary source, but retain fallback
+          // photos that are not present in Supabase (for example, ORA/SYNORA).
+          const databaseItems = data as GalleryItem[];
+          const seenImageUrls = new Set(
+            databaseItems
+              .map((photo) => photo.image_url?.trim())
+              .filter((url): url is string => Boolean(url))
+          );
+          const fallbackItems = FALLBACK_GALLERY.filter((photo) => {
+            const imageUrl = photo.image_url?.trim();
+            return Boolean(imageUrl) && !seenImageUrls.has(imageUrl);
+          });
+
+          setItems([...databaseItems, ...fallbackItems]);
         }
       } catch {
         // Offline fallback
@@ -40,7 +61,9 @@ export default function GalleryPage() {
   ];
 
   const filteredItems = items.filter((item) => {
-    const matchesCategory = activeCategory === 'all' || item.category.toLowerCase() === activeCategory.toLowerCase();
+    const matchesCategory =
+      activeCategory === 'all' ||
+      normalizeCategory(item.category) === normalizeCategory(activeCategory);
     const query = searchQuery.trim().toLowerCase();
     const matchesSearch =
       query === '' ||
@@ -50,28 +73,30 @@ export default function GalleryPage() {
     return matchesCategory && matchesSearch;
   });
 
-  const selectedIndex = filteredItems.findIndex((photo) => photo.id === selectedPhotoId);
+  const selectedIndex = filteredItems.findIndex(
+    (photo) => getPhotoKey(photo) === selectedPhotoKey
+  );
 
   const handlePrev = useCallback(() => {
     if (selectedIndex < 0 || filteredItems.length === 0) return;
     const previousIndex = (selectedIndex - 1 + filteredItems.length) % filteredItems.length;
-    setSelectedPhotoId(filteredItems[previousIndex].id);
+    setSelectedPhotoKey(getPhotoKey(filteredItems[previousIndex]));
   }, [selectedIndex, filteredItems]);
 
   const handleNext = useCallback(() => {
     if (selectedIndex < 0 || filteredItems.length === 0) return;
     const nextIndex = (selectedIndex + 1) % filteredItems.length;
-    setSelectedPhotoId(filteredItems[nextIndex].id);
+    setSelectedPhotoKey(getPhotoKey(filteredItems[nextIndex]));
   }, [selectedIndex, filteredItems]);
 
   const handleClose = useCallback(() => {
-    setSelectedPhotoId(null);
+    setSelectedPhotoKey(null);
   }, []);
 
   // Keyboard navigation listener (Left, Right, Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (selectedPhotoId === null) return;
+      if (selectedPhotoKey === null) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         handlePrev();
@@ -86,7 +111,7 @@ export default function GalleryPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedPhotoId, handlePrev, handleNext, handleClose]);
+  }, [selectedPhotoKey, handlePrev, handleNext, handleClose]);
 
   const currentPhoto = selectedIndex >= 0 ? filteredItems[selectedIndex] : null;
 
@@ -181,7 +206,7 @@ export default function GalleryPage() {
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                setSelectedPhotoId(null);
+                setSelectedPhotoKey(null);
               }}
               placeholder="Search by title or category..."
               className="fluent-input"
@@ -233,14 +258,14 @@ export default function GalleryPage() {
               const count =
                 cat.id === 'all'
                   ? items.length
-                  : items.filter((item) => item.category.toLowerCase() === cat.id.toLowerCase()).length;
+                  : items.filter((item) => normalizeCategory(item.category) === normalizeCategory(cat.id)).length;
 
               return (
                 <button
                   key={cat.id}
                   onClick={() => {
                     setActiveCategory(cat.id);
-                    setSelectedPhotoId(null);
+                    setSelectedPhotoKey(null);
                   }}
                   style={{
                     background: 'none',
@@ -320,13 +345,13 @@ export default function GalleryPage() {
             {filteredItems.map((photo) => (
               <div
                 key={`${photo.id}-${photo.image_url}`}
-                onClick={() => setSelectedPhotoId(photo.id)}
+                onClick={() => setSelectedPhotoKey(getPhotoKey(photo))}
                 tabIndex={0}
                 role="button"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setSelectedPhotoId(photo.id);
+                    setSelectedPhotoKey(getPhotoKey(photo));
                   }
                 }}
                 className="fluent-card gallery-card"
