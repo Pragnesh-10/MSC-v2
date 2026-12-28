@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { FALLBACK_GALLERY } from '@/lib/data/mock-fallback';
+import { FALLBACK_GALLERY, type GalleryItem } from '@/lib/data/mock-fallback';
 import { createClient } from '@/lib/supabase/client';
 import { Search, X, ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react';
 
