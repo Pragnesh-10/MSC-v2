@@ -97,7 +97,14 @@ export default async function TeamPage() {
             <img
               src={member.image_url}
               alt={member.name}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'contain',
+                objectPosition: 'center',
+                display: 'block',
+                background: 'var(--bg-soft)',
+              }}
             />
           ) : (
             <div
