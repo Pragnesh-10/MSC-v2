@@ -199,7 +199,7 @@ export const FALLBACK_TEAM: TeamMemberItem[] = [
     email: 'krishna_pattapu@srmap.edu.in',
     linkedin_url: 'https://www.linkedin.com/in/krishna-neeraj-596051277/',
     github_url: '',
-    image_url: '',
+    image_url: 'https://nakwfnivpodkvperbfkf.supabase.co/storage/v1/object/public/Teams/Neeraj.jpeg',
     display_order: 1,
   },
   {
