@@ -9,7 +9,7 @@ export default function GalleryPage() {
   const [items, setItems] = useState(FALLBACK_GALLERY);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchGallery = async () => {
@@ -50,24 +50,28 @@ export default function GalleryPage() {
     return matchesCategory && matchesSearch;
   });
 
+  const selectedIndex = filteredItems.findIndex((photo) => photo.id === selectedPhotoId);
+
   const handlePrev = useCallback(() => {
-    if (selectedIdx === null || filteredItems.length === 0) return;
-    setSelectedIdx((prev) => (prev! - 1 + filteredItems.length) % filteredItems.length);
-  }, [selectedIdx, filteredItems.length]);
+    if (selectedIndex < 0 || filteredItems.length === 0) return;
+    const previousIndex = (selectedIndex - 1 + filteredItems.length) % filteredItems.length;
+    setSelectedPhotoId(filteredItems[previousIndex].id);
+  }, [selectedIndex, filteredItems]);
 
   const handleNext = useCallback(() => {
-    if (selectedIdx === null || filteredItems.length === 0) return;
-    setSelectedIdx((prev) => (prev! + 1) % filteredItems.length);
-  }, [selectedIdx, filteredItems.length]);
+    if (selectedIndex < 0 || filteredItems.length === 0) return;
+    const nextIndex = (selectedIndex + 1) % filteredItems.length;
+    setSelectedPhotoId(filteredItems[nextIndex].id);
+  }, [selectedIndex, filteredItems]);
 
   const handleClose = useCallback(() => {
-    setSelectedIdx(null);
+    setSelectedPhotoId(null);
   }, []);
 
   // Keyboard navigation listener (Left, Right, Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (selectedIdx === null) return;
+      if (selectedPhotoId === null) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         handlePrev();
@@ -82,9 +86,9 @@ export default function GalleryPage() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedIdx, handlePrev, handleNext, handleClose]);
+  }, [selectedPhotoId, handlePrev, handleNext, handleClose]);
 
-  const currentPhoto = selectedIdx !== null && filteredItems[selectedIdx] ? filteredItems[selectedIdx] : null;
+  const currentPhoto = selectedIndex >= 0 ? filteredItems[selectedIndex] : null;
 
   return (
     <div style={{ background: 'var(--bg)', minHeight: '100vh', padding: '60px 0 100px 0' }}>
@@ -177,7 +181,7 @@ export default function GalleryPage() {
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                setSelectedIdx(null);
+                setSelectedPhotoId(null);
               }}
               placeholder="Search by title or category..."
               className="fluent-input"
@@ -236,7 +240,7 @@ export default function GalleryPage() {
                   key={cat.id}
                   onClick={() => {
                     setActiveCategory(cat.id);
-                    setSelectedIdx(null);
+                    setSelectedPhotoId(null);
                   }}
                   style={{
                     background: 'none',
@@ -313,16 +317,16 @@ export default function GalleryPage() {
               gap: '20px',
             }}
           >
-            {filteredItems.map((photo, idx) => (
+            {filteredItems.map((photo) => (
               <div
-                key={photo.id}
-                onClick={() => setSelectedIdx(idx)}
+                key={`${photo.id}-${photo.image_url}`}
+                onClick={() => setSelectedPhotoId(photo.id)}
                 tabIndex={0}
                 role="button"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setSelectedIdx(idx);
+                    setSelectedPhotoId(photo.id);
                   }
                 }}
                 className="fluent-card gallery-card"
@@ -427,7 +431,7 @@ export default function GalleryPage() {
         )}
 
         {/* Microsoft Fluent Lightbox Dialog */}
-        {currentPhoto && selectedIdx !== null && (
+        {currentPhoto && selectedIndex >= 0 && (
           <div
             onClick={handleClose}
             style={{
@@ -545,7 +549,7 @@ export default function GalleryPage() {
                     {currentPhoto.category}
                   </span>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {selectedIdx + 1} of {filteredItems.length}
+                    {selectedIndex + 1} of {filteredItems.length}
                   </span>
                 </div>
 
