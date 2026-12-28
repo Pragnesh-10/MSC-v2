@@ -297,7 +297,7 @@ export const FALLBACK_GALLERY: GalleryItem[] = [
     alt_text: 'A 3 hour event organised to promote SYNORA 18 hour Hackathon'
   },
   {
-    id: 'ora',
+    id: 'ora-2',
     title: 'ora',
     category: 'Workshops',
     image_url: 'https://nakwfnivpodkvperbfkf.supabase.co/storage/v1/object/public/images/IMG_20260908_192137.jpg',
@@ -318,7 +318,7 @@ export const FALLBACK_GALLERY: GalleryItem[] = [
     alt_text: 'A 2 hour event organised to launch SYNORA 18 hour Hackathon, invited SVP of Scaler School Of Technology as a chief guest. To deliver a keynote speech on How to survive in the AI Era.'
   },
   {
-    id: 'SYNORA Launch Event',
+    id: 'SYNORA Launch Event-2',
     title: 'SYNORA Launch Event',
     category: 'Workshops',
     image_url: 'https://nakwfnivpodkvperbfkf.supabase.co/storage/v1/object/public/images/20260902_41423PMByGPSMapCamera.jpg',
