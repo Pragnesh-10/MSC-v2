@@ -216,7 +216,7 @@ export const FALLBACK_TEAM: TeamMemberItem[] = [
   },
 
   // Tier 2: Board Members (Domain Leads)
-  {
+  /*{
     id: 'tm-4',
     name: 'Y Naga Pragnesh',
     role: 'Technical Lead',
@@ -227,7 +227,7 @@ export const FALLBACK_TEAM: TeamMemberItem[] = [
     github_url: 'https://github.com/Pragnesh-10',
     image_url: "https://nakwfnivpodkvperbfkf.supabase.co/storage/v1/object/public/Teams/Pragnesh.jpeg",
     display_order: 4,
-  },
+  }, */
   {
     id: 'tm-5',
     name: "Yuvraj Singh",
